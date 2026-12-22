@@ -1,5 +1,5 @@
 /* Service worker — tryb offline dla planu podróży Japonia 2027 */
-const CACHE = 'japonia2027-v4';
+const CACHE = 'japonia2027-v5';
 const CORE = [
   './',
   './index.html',

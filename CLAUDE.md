@@ -43,7 +43,7 @@ Format punktu harmonogramu: `- CZAS | EMOJI TYTUŁ | OPIS | OPCJONALNY_MAP_QUERY
 - Map query (po ostatnim `|`) — trafia do linku Google Maps (`maps/search/?api=1&query=...`)
 - Emoji na początku tytułu to ikona punktu
 
-⚠️ **Segment `🕐` musi być OSTATNIĄ rzeczą w opisie.** `fmtNote()` nie ma ogranicznika końca — owija wszystko od pierwszego `🕐` do końca opisu w `<span class="hrs">` (turkus + pogrubienie = „twarde ograniczenie czasowe"). Zdanie dopisane po godzinach zostanie pomalowane jak godziny otwarcia i rozmyje ten sygnał.
+⚠️ **Segment `🕐` musi być OSTATNIĄ rzeczą w opisie.** `fmtNote()` nie ma ogranicznika końca — owija wszystko od pierwszego `🕐` do końca opisu w `<span class="hrs">` (kolor części + pogrubienie = „twarde ograniczenie czasowe"; samo emoji 🕐 nie jest wyświetlane). Zdanie dopisane po godzinach zostanie pomalowane jak godziny otwarcia i rozmyje ten sygnał.
 
 ```
 - 16:15 | 🛕 Byōdō-in | ... 700 ¥. Wnętrze pawilonu odpuszczamy. 🕐 Teren do 17:30. | Byodo-in Temple, Uji   ✅
@@ -58,7 +58,7 @@ return h&&/\.\s+[A-ZŻŹĆĄŚĘŁÓŃ]/.test(h.textContent.replace(/^🕐\s*/,'
 .map(e=>e.dataset.tm+' '+e.querySelector('.hrs').textContent)
 ```
 
-Części (parts): 1 = Przylot i Sapporo, 2 = Biei/Furano, 3 = Shiretoko/Shari, 4 = Tokio. Kolor linii i jej litera wynikają z numeru w nagłówku `# Część N:` (`pc()`), więc kolejna część wymaga dopisania `--p5` (jasny i ciemny motyw), `.p-5` oraz wpisów w `LINE_CODE`, `STAMP_FR`, `partNames` i `nm` w `boardData()`.
+Części (parts): 1 = Przylot i Sapporo, 2 = Biei/Furano, 3 = Shiretoko/Shari, 4 = Tokio. Kolor wynika z numeru w nagłówku `# Część N:` (`pc()`), więc kolejna część wymaga dopisania `--p5` (jasny i ciemny motyw), odcienia `.p-5,[data-p="5"]{--h:…;--ch:…}`, `.p-5` na liście selektorów z tokenami (`body,.p-1,…{--bg:…}`) oraz wpisów w `STAMP_FR`, `partNames`, `MAP_LINE` i `nm` w `boardData()`.
 
 ### Notki dnia (`>`)
 
@@ -72,7 +72,7 @@ Narracja dnia, 2–3 zdania.
 ```
 
 Format: `> EMOJI ETYKIETA | treść`
-- `>!` zamiast `>` = **akcja do wykonania** (nie informacja) — żółta ramka
+- `>!` zamiast `>` = **akcja do wykonania** (nie informacja) — jasne tło i grubsza kreska u góry
 - Etykieta opcjonalna: bez ` | ` cała reszta linii jest treścią
 - Emoji na początku = ikona notki; **emoji nie rozsypujemy po zdaniach** wewnątrz treści
 - Segment `🕐` działa jak w punktach (patrz ostrzeżenie wyżej) — musi być ostatni
@@ -207,15 +207,25 @@ Jedno zapytanie do Open-Meteo (`fetchWx()`, bez klucza) pobiera dane dzienne **i
 - Horyzont prognozy Open-Meteo to 16 dni — dalsze dni po prostu nie mają paska ani parasolek. Oba elementy mają klasę `noprint`.
 - Gdy pasek się renderuje, `dayMetaLine()` pomija dzienne `☔ X%` (byłoby zdublowane).
 
-## Wygląd „Dworzec"
+## Wygląd „Rozkład"
 
-Dzień = tablica stacji, część podróży = linia (kolor `--p1…--p4`, litera z `LINE_CODE`). Żółty `--yel` jest tylko akcentem: „teraz" i akcje do wykonania. Nie używajcie go na duże powierzchnie ani na linię dnia.
+Spokojny układ rozkładu jazdy: duże cienkie cyfry (data dnia, godziny), dużo pustego miejsca, bez kart i ramek. Każda część podróży ma jeden odcień i cała strona lekko się na niego przebarwia przy przewijaniu. Krój: M PLUS 2 (ma kompletne polskie znaki we wszystkich grubościach; Zen Kaku Gothic New ich nie ma).
 
-- **Tablica klapkowa** (`boardData()` / `renderBoard()`): przed wyjazdem etapy podróży, w trakcie najbliższe punkty dnia, z odliczaniem odświeżanym co minutę. Klapka przeskakuje tylko tam, gdzie zmienił się znak.
-- **Linia dnia** (`.sr`): emoji z początku tytułu trafia do przystanku (`splitEmo()`). Punkt zaczynający się od emoji pojazdu (`MOVE_RX`) ma kreskowany odcinek do następnego przystanku.
-- **`DAY_PLACE`**: nazwa, kanji i czytanie na tablicy dnia. **Zmieniasz miejsce dnia → popraw tu wpis**, a w razie potrzeby też `DAY_XY` (kropka „Jesteś tu" na mapie) i rysunek stempla w `DAY_ART`.
-- **Ciekawostki** wyglądają jak bilety, kolor i podpis wynikają z ikony (`TIP_KIND`).
-- **Linki**: mapę wstawia `mapLink()` (pinezka), adresy `https://…` w opisie dnia, notkach, punktach i ciekawostkach zamienia na link `linkify()`.
+**Kolory liczą się same z odcienia.** Nie wpisujcie kolorów na sztywno, używajcie tokenów `--bg --card --soft --border --muted --text --pc`.
+- `--h` / `--ch` przy `.p-N,[data-p="N"]` = odcień i siła koloru danej części
+- `--l-*` = jasność, `--k-*` = mnożnik nasycenia (w `:root`, osobno w `html.dark`)
+- Tło za mocne → zmniejszcie `--k-bg` / `--k-soft` (wszystkie części) albo `--ch` jednej części. Tło ma być ledwo zabarwione, mocniejszy kolor zostaje dla linii i ikon.
+- `--red` tylko dla „teraz", ostrzeżeń pogodowych i numerów alarmowych
+
+**Elementy:**
+- **Oś dni** (`.rail`, `lineFrame()`): pionowa linia przy lewej krawędzi, kropka = dzień, pociąg jedzie z przewijaniem. `lineFrame()` ustawia też `body[data-p]`, czyli odcień strony.
+- **Tablica klapkowa** (`boardData()` / `renderBoard()`): przed wyjazdem etapy podróży, w trakcie najbliższe punkty dnia. Klapka przeskakuje tylko tam, gdzie zmienił się znak. Pasek „Teraz" chowa się, gdy tablicę widać.
+- **Mapa Hokkaido** (`routeMapSVG()`): `LAND` = kontur, `MAP_CITY` = miasta i położenie podpisów, `MAP_LINE` = trasa w kolorach części.
+- **Punkt dnia** (`.sr`): godzina, treść, po prawej ciekawostki (`.mg`, na telefonie pod treścią). Punkt zaczynający się od emoji pojazdu (`MOVE_RX`) ma mniejszą godzinę.
+- **Ikony**: emoji w danych zostają, ale strona pokazuje rysowaną ikonę (`EMO_IC` → `ICONS`). **Nowe emoji bez wpisu w `EMO_IC` wyświetli się jako zwykłe emoji**, więc dopiszcie je do pasującej grupy.
+- **`DAY_PLACE`**: kanji i czytanie przy dacie. **Zmieniasz miejsce dnia → popraw tu wpis**, a w razie potrzeby też `DAY_XY` (kropka „Jesteś tu" na mapie) i rysunek stempla w `DAY_ART`.
+- **Zdjęcia** są zabarwione na odcień części i nabierają kolorów, gdy się do nich dojedzie.
+- **Linki i spacje**: mapę wstawia `mapLink()`, adresy `https://…` zamienia na link `linkify()` (widać samą domenę). `nbsp()` pilnuje, żeby kwoty, minuty i jednoliterowe słowa nie łamały się między wierszami.
 - **Stemple** (`jp27_stamps`) i melodyjka po dotknięciu pociągu (`departure()`) działają offline.
 - Podgląd trybu podróży w konsoli: `__testNow='2027-08-07T03:20:00Z';renderPlanTab()`
 
