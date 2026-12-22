@@ -58,7 +58,7 @@ return h&&/\.\s+[A-ZŻŹĆĄŚĘŁÓŃ]/.test(h.textContent.replace(/^🕐\s*/,'
 .map(e=>e.dataset.tm+' '+e.querySelector('.hrs').textContent)
 ```
 
-Części (parts): 1 = Przylot i Sapporo, 2 = Biei/Furano, 3 = Shiretoko/Shari, 4 = Tokio. Kolor i kanji części wynikają z numeru w nagłówku `# Część N:` (`pc()`), więc kolejna część wymaga dopisania `--p5`, `.p-5`, `.c5`, `.dn-5` i wpisów w mapach `kanji`/`region`/`partNames`.
+Części (parts): 1 = Przylot i Sapporo, 2 = Biei/Furano, 3 = Shiretoko/Shari, 4 = Tokio. Kolor linii i jej litera wynikają z numeru w nagłówku `# Część N:` (`pc()`), więc kolejna część wymaga dopisania `--p5` (jasny i ciemny motyw), `.p-5` oraz wpisów w `LINE_CODE`, `STAMP_FR`, `partNames` i `nm` w `boardData()`.
 
 ### Notki dnia (`>`)
 
@@ -72,7 +72,7 @@ Narracja dnia, 2–3 zdania.
 ```
 
 Format: `> EMOJI ETYKIETA | treść`
-- `>!` zamiast `>` = **akcja do wykonania** (nie informacja) — kreska indygo + delikatne tło
+- `>!` zamiast `>` = **akcja do wykonania** (nie informacja) — żółta ramka
 - Etykieta opcjonalna: bez ` | ` cała reszta linii jest treścią
 - Emoji na początku = ikona notki; **emoji nie rozsypujemy po zdaniach** wewnątrz treści
 - Segment `🕐` działa jak w punktach (patrz ostrzeżenie wyżej) — musi być ostatni
@@ -202,10 +202,22 @@ Jedno zapytanie do Open-Meteo (`fetchWx()`, bez klucza) pobiera dane dzienne **i
 - `dayWxStrip(dnum)` — pasek pod nagłówkiem dnia. Wysokość słupka = szansa opadów, ciemniejszy rdzeń od dołu = mm/h (skala do 4 mm/h = pełny słupek). Gdy max <20% **i** max <0,2 mm → jedna linijka „☀️ Bez opadów w prognozie".
 - Pod paskiem linijka `.wxs-out` z odczytem. Bez zaznaczenia pokazuje szczyt dnia; dotknięcie albo przeciągnięcie palcem po pasku (na desktopie hover) pokazuje wartości wybranej godziny. Wartość każdej godziny siedzi w `data-r` komórki, obsługa jest delegowana na `document` (pointerdown/move/up), więc przeżywa przerysowanie przez `renderPlanTab()`. `.wxs-bars` ma `touch-action:pan-y` — pionowe przewijanie strony działa normalnie, przechwytujemy tylko ruch poziomy.
 - `wxMark(dnum, tm, nextTm)` — parasolka w kolumnie godziny. Bierze **maksimum z okna do następnego punktu, przycięte do 3 h** (brak następnego / czas cofnięty przy wariancie ALL → okno 2 h).
-- Progi (`wxLevel`): <40% nic · 40–69% indygo · ≥70% albo ≥2 mm/h czerwone. Druga linijka z mm tylko od 0,5 mm/h.
+- Progi (`wxLevel`): <40% nic · 40–69% niebieskie · ≥70% albo ≥2 mm/h czerwone. Druga linijka z mm tylko od 0,5 mm/h.
 - Parasolka to inline SVG (`WX_UMB`), nie emoji — dziedziczy kolor z poziomu progu.
 - Horyzont prognozy Open-Meteo to 16 dni — dalsze dni po prostu nie mają paska ani parasolek. Oba elementy mają klasę `noprint`.
 - Gdy pasek się renderuje, `dayMetaLine()` pomija dzienne `☔ X%` (byłoby zdublowane).
+
+## Wygląd „Dworzec"
+
+Dzień = tablica stacji, część podróży = linia (kolor `--p1…--p4`, litera z `LINE_CODE`). Żółty `--yel` jest tylko akcentem: „teraz" i akcje do wykonania. Nie używajcie go na duże powierzchnie ani na linię dnia.
+
+- **Tablica klapkowa** (`boardData()` / `renderBoard()`): przed wyjazdem etapy podróży, w trakcie najbliższe punkty dnia, z odliczaniem odświeżanym co minutę. Klapka przeskakuje tylko tam, gdzie zmienił się znak.
+- **Linia dnia** (`.sr`): emoji z początku tytułu trafia do przystanku (`splitEmo()`). Punkt zaczynający się od emoji pojazdu (`MOVE_RX`) ma kreskowany odcinek do następnego przystanku.
+- **`DAY_PLACE`**: nazwa, kanji i czytanie na tablicy dnia. **Zmieniasz miejsce dnia → popraw tu wpis**, a w razie potrzeby też `DAY_XY` (kropka „Jesteś tu" na mapie) i rysunek stempla w `DAY_ART`.
+- **Ciekawostki** wyglądają jak bilety, kolor i podpis wynikają z ikony (`TIP_KIND`).
+- **Linki**: mapę wstawia `mapLink()` (pinezka), adresy `https://…` w opisie dnia, notkach, punktach i ciekawostkach zamienia na link `linkify()`.
+- **Stemple** (`jp27_stamps`) i melodyjka po dotknięciu pociągu (`departure()`) działają offline.
+- Podgląd trybu podróży w konsoli: `__testNow='2027-08-07T03:20:00Z';renderPlanTab()`
 
 ## Service worker (`sw.js`) — cache offline
 
@@ -226,7 +238,7 @@ ls img/ | sed 's|^|img/|' | sort
 
 ## Długość podróży
 
-`LAST_JP_DAY` (ostatni dzień w Japonii) i `HOME_DAY` (dzień „Powrót”, zegar polski) w JS sterują trybem „TERAZ”, licznikiem i pobieraniem pogody. Po zmianie liczby dni zaktualizujcie je razem z `DAY_GEO`, `DAY_CITY`, `DAYS` i `BUDGET`.
+`LAST_JP_DAY` (ostatni dzień w Japonii) i `HOME_DAY` (dzień „Powrót”, zegar polski) w JS sterują trybem „TERAZ”, licznikiem i pobieraniem pogody. Po zmianie liczby dni zaktualizujcie je razem z `DAY_GEO`, `DAY_CITY`, `DAY_PLACE`, `DAY_XY`, `DAY_ART`, `DAYS` i `BUDGET`.
 
 ## Checklist po zmianie planu dnia
 
@@ -235,3 +247,4 @@ ls img/ | sed 's|^|img/|' | sort
 3. Zaktualizuj wiersz w `DAYS` — km pieszo/auto/pociąg
 4. Zaktualizuj wiersz w `BUDGET` — wejściówki/transport (wartości na osobę w ¥)
 5. Zaktualizuj nazwę dnia (`n:`) w obu tablicach
+6. Zmieniło się miejsce dnia → `DAY_PLACE` (i `DAY_XY`, `DAY_GEO`, `DAY_CITY`)
