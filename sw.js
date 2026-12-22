@@ -1,5 +1,5 @@
 /* Service worker — tryb offline dla planu podróży Japonia 2027 */
-const CACHE = 'japonia2027-v3';
+const CACHE = 'japonia2027-v4';
 const CORE = [
   './',
   './index.html',
@@ -21,8 +21,10 @@ const CORE = [
   './img/day11-1-mashu.jpg',
   './img/day12-1-shinjuku.jpg',
   './img/day13-1-ashi.jpg',
+  './img/day14-1-gcans.jpg',
   './img/day14-1-shinokubo.jpg',
   './img/day15-1-takeshita.jpg',
+  './img/day16-1-tokyotower.jpg',
   './img/dog.png'
 ];
 
